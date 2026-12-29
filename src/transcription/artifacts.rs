@@ -320,6 +320,397 @@ pub(super) const GRANITE_SPEECH_5_ARTIFACT: GgufArtifact = GgufArtifact {
     variant: Cow::Borrowed("granite-speech-5.0-470m-turboctc"),
 };
 pub(super) const GRANITE_SPEECH_5_LANGUAGES: &[&str] = &["en", "fr", "de", "es", "pt", "it", "ja"];
+// TelegramMessenger's TinyASR (Apache-2.0), a 63M-parameter recognizer
+// packaged for audio.cpp/transcribe.cpp. Its 38 Q4_0 GGUFs cover 75
+// languages and script variants: 12 Zipformer2 packs and 26 Zapformer packs,
+// each embedding Silero VAD weights (MIT). One Hex model entry installs the
+// pack for the selected language. Converted by huaxel from the official
+// Apache-2.0 TelegramMessenger/TinyASR packs; see THIRD_PARTY_NOTICES.md.
+macro_rules! tinyasr_pack {
+    ($filename:literal, $bytes:expr, $sha256:literal $(,)?) => {
+        GgufArtifact {
+            filename: Cow::Borrowed($filename),
+            stored_as: None,
+            revision: "95c113ba69fd99a99b98cb8f80bc8c71cd9c0396",
+            repository: "huaxel/TinyASR-GGUF",
+            bytes: $bytes,
+            sha256: Cow::Borrowed($sha256),
+            architecture: "audiocpp",
+            variant: Cow::Borrowed("tinyasr"),
+        }
+    };
+}
+
+pub(super) const TINYASR_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-en-es-it-pt-q4_0.gguf",
+    41334912,
+    "46eda64f9f49e0c3af81273eff82737dacdb14c10b94a1e5330227b16eeac54b",
+);
+const TINYASR_AR_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-ar-q4_0.gguf",
+    52744224,
+    "66d7f4688efd9831caebc9d8d77c517b9708ada9267945f399a0f98ac8345d90",
+);
+const TINYASR_EN_FA_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-en-fa-q4_0.gguf",
+    38906592,
+    "d7400094a099f9f7cd104f0ee82ac795550caf584805e2c683cb1f0c7bbc9b4b",
+);
+const TINYASR_EN_KM_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-en-km-q4_0.gguf",
+    38905760,
+    "cc2e5296d378a8dbb7b9175e2628f4676948e6c9e632b7dd0703b10f690b4586",
+);
+const TINYASR_EN_RU_UK_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-en-ru-uk-q4_0.gguf",
+    42739392,
+    "74f8b1f8efd7a6557bb646e5acf96bd0f26e89566685c57b46fd87ee701bf839",
+);
+const TINYASR_FR_DE_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-fr-de-q4_0.gguf",
+    41430528,
+    "c2c58083cdae6dd2d84aa5ab2172cfbce43166ee617833bfa8d389a99b79b2e9",
+);
+const TINYASR_HI_MR_UR_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-hi-mr-ur-q4_0.gguf",
+    47660640,
+    "e63ff57cb7a0fb38e81ee277f717eff2a983f21c8e91af4f0215ced724d73236",
+);
+const TINYASR_ID_MS_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-id-ms-q4_0.gguf",
+    41438496,
+    "618f315bf64c8a08d17ed51deb647564be6fac6237241ee9bc93dfc9bb76a65a",
+);
+const TINYASR_PL_CS_SK_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-pl-cs-sk-q4_0.gguf",
+    44262944,
+    "45421c9aac027239227e0511d803a1e1aa21370bd71ae44d137584f5c574c997",
+);
+const TINYASR_TR_AZ_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-tr-az-q4_0.gguf",
+    41438080,
+    "74aa45b0c8069d79c7d2a61c92c16a7e212b847d4dcd46cff3251c951dfb8269",
+);
+const TINYASR_UZ_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-uz-q4_0.gguf",
+    43687232,
+    "6e498f278b3867b3fa92178d5b70fd4a91b19d2a9d696f917115e773f872c5f8",
+);
+const TINYASR_ZH_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-zh-q4_0.gguf",
+    54982400,
+    "c79f8b53c093970aa217923424b8a6a7f326b2e3c8739173bf54314e9b8ea547",
+);
+const TINYASR_AM_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-am-q4_0.gguf",
+    48460640,
+    "42a6ee121cdba17ab18c5e1eb28b73a32a69adea736dea71d85d2f27babc2c30",
+);
+const TINYASR_BE_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-be-q4_0.gguf",
+    48460224,
+    "01ee081a07e28e3939ee4ee198d5af735d4bc90e28d5da3615febe4b75f98c1c",
+);
+const TINYASR_BG_SR_HR_BS_SL_MK_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-bg-sr-hr-bs-sl-mk-q4_0.gguf",
+    48456416,
+    "33d86538c4cf96f1808fef4e78dfbc35b791fb64e40cb4ff3ca7fa92e6e7edbb",
+);
+const TINYASR_BN_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-bn-q4_0.gguf",
+    47329792,
+    "55e1c21f61de92b8b85872517f13196af696f972ebc64987a588abf8deff03be",
+);
+const TINYASR_EL_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-el-q4_0.gguf",
+    47328128,
+    "a72dde1e4cc45d31521c7a718087989c85e86ef37db6ddf513f4817a3c58a2af",
+);
+const TINYASR_FA_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-fa-q4_0.gguf",
+    47328800,
+    "a7e95165332f886bfdb7f5fdbfd519f1ad18d55c76c315950b6da905737a3bbd",
+);
+const TINYASR_GU_BN_PA_SI_OR_AS_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-gu-bn-pa-si-or-as-q4_0.gguf",
+    50161856,
+    "def5585f64058edb1d553d34dc5ff1ceb8ce6f83157bea1d653f2df485202a90",
+);
+const TINYASR_HE_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-he-q4_0.gguf",
+    49591008,
+    "9cb73ee10786cf8c8889bcfdbe8fa12daeabe6f8a5e52cf89c22e0ff6a181607",
+);
+const TINYASR_HU_FI_ET_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-hu-fi-et-q4_0.gguf",
+    49581600,
+    "7d7ead133bf48a201afea389db26fc81b811ad26ef83642640ad6f063cdbd635",
+);
+const TINYASR_JA_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-ja-q4_0.gguf",
+    50706944,
+    "2fe2311ca4f2ba319984b3ad9e410f6e0ebbf6752f786f4965a689507c9a6d61",
+);
+const TINYASR_KA_HY_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-ka-hy-q4_0.gguf",
+    48461248,
+    "7f51e07c62d7ba8b7a13b8bcf115f49b2bcfd338eac9d3b6c10fda435d3599d2",
+);
+const TINYASR_KK_KY_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-kk-ky-q4_0.gguf",
+    49591040,
+    "055e1238e2b2602b1444010a1267b2bbdc8fa0a82ff2d78c8213a25a4b9eca71",
+);
+const TINYASR_KO_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-ko-q4_0.gguf",
+    49582656,
+    "e9a2070702e06fc821ed79a53a61743bf1b949de8b720818d3138f209342113f",
+);
+const TINYASR_KU_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-ku-q4_0.gguf",
+    48456096,
+    "41d3fecf5bbefba22be4b001c1434561cff9affef56a04ef9d265118e1e55703",
+);
+const TINYASR_LT_LV_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-lt-lv-q4_0.gguf",
+    48453792,
+    "8230810df5ca3f6b66d5c8534bc9bb114afb4162ddb626c63df067b51ff0dac9",
+);
+const TINYASR_MN_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-mn-q4_0.gguf",
+    48461792,
+    "e6c42f0ee94272922cb1b623a54ba76e64a00e1c6e1262450ff7bbe746f5928c",
+);
+const TINYASR_MY_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-my-q4_0.gguf",
+    47331840,
+    "f25cddacd55ed2dd65e8650d9752833a7ae0d158aa2437924202d5a8f222c412",
+);
+const TINYASR_NL_SV_NO_DA_IS_AF_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-nl-sv-no-da-is-af-q4_0.gguf",
+    50147584,
+    "8bd577e054f876d65d20121a77af04a6a92fa1e5e862c82641ec2bc1334ddb5b",
+);
+const TINYASR_RO_SQ_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-ro-sq-q4_0.gguf",
+    48453536,
+    "83af48f42e67faef695eff2e069b561835ceaceffbcb5937c79e56384834da94",
+);
+const TINYASR_TA_TE_KN_ML_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-ta-te-kn-ml-q4_0.gguf",
+    50729024,
+    "84a1c6ff136751b7524529f197e880c617490a2e704c333f08b2c75fc395437a",
+);
+const TINYASR_TG_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-tg-q4_0.gguf",
+    48460224,
+    "553f0f89d82a9fb6acb2b6b0ba71497906b10f4b9937f9d3ae9f9d6a913f7c35",
+);
+const TINYASR_TH_LO_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-th-lo-q4_0.gguf",
+    48461056,
+    "c6b77eb4705e3a03dfbe3c6e6fd340986b3746b0cb7bac5ec05b18767cc6f887",
+);
+const TINYASR_TK_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-tk-q4_0.gguf",
+    48456288,
+    "5f8e22776a8225fe707e5fc4c842747f3396659963e10225658156f9207d7920",
+);
+const TINYASR_TT_BA_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-tt-ba-q4_0.gguf",
+    49589952,
+    "1b7b256479b3fc2edee85107cc393d2e08953ff073cc00befe20acb1412d6725",
+);
+const TINYASR_VI_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-vi-q4_0.gguf",
+    48456960,
+    "a5ef6efd5e85e94c835093df4bb77feb5df2e50e0e5d1211b271fbabfc5f34c4",
+);
+const TINYASR_YUE_ARTIFACT: GgufArtifact = tinyasr_pack!(
+    "tinyasr-yue-q4_0.gguf",
+    51827680,
+    "6faffecd42fb4ec01203c847564ec56e0fb5412e5a09fa28faf224ac05e77c20",
+);
+
+pub(super) struct TinyAsrPack {
+    pub(super) languages: &'static [&'static str],
+    pub(super) artifact: &'static GgufArtifact,
+}
+
+/// The packs a TinyASR model can load, the default en-es-it-pt pack first.
+pub(super) const TINYASR_PACKS: &[TinyAsrPack] = &[
+    TinyAsrPack {
+        languages: &["en", "es", "it", "pt"],
+        artifact: &TINYASR_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["ar"],
+        artifact: &TINYASR_AR_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["fa"],
+        artifact: &TINYASR_FA_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["en", "fa"],
+        artifact: &TINYASR_EN_FA_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["en", "km"],
+        artifact: &TINYASR_EN_KM_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["en", "ru", "uk"],
+        artifact: &TINYASR_EN_RU_UK_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["fr", "de"],
+        artifact: &TINYASR_FR_DE_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["hi", "mr", "ur"],
+        artifact: &TINYASR_HI_MR_UR_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["id", "ms"],
+        artifact: &TINYASR_ID_MS_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["pl", "cs", "sk"],
+        artifact: &TINYASR_PL_CS_SK_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["tr", "az"],
+        artifact: &TINYASR_TR_AZ_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["en", "uz"],
+        artifact: &TINYASR_UZ_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["zh"],
+        artifact: &TINYASR_ZH_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["am"],
+        artifact: &TINYASR_AM_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["be"],
+        artifact: &TINYASR_BE_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["bg", "sr", "sr-latn", "hr", "bs", "sl", "mk"],
+        artifact: &TINYASR_BG_SR_HR_BS_SL_MK_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["bn"],
+        artifact: &TINYASR_BN_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["el"],
+        artifact: &TINYASR_EL_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["gu", "bn", "pa", "si", "or", "as"],
+        artifact: &TINYASR_GU_BN_PA_SI_OR_AS_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["he"],
+        artifact: &TINYASR_HE_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["hu", "fi", "et"],
+        artifact: &TINYASR_HU_FI_ET_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["ja"],
+        artifact: &TINYASR_JA_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["ka", "hy"],
+        artifact: &TINYASR_KA_HY_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["kk", "ky"],
+        artifact: &TINYASR_KK_KY_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["ko"],
+        artifact: &TINYASR_KO_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["ku"],
+        artifact: &TINYASR_KU_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["lt", "lv"],
+        artifact: &TINYASR_LT_LV_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["mn"],
+        artifact: &TINYASR_MN_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["my"],
+        artifact: &TINYASR_MY_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["nl", "sv", "nb", "nn", "da", "is", "af"],
+        artifact: &TINYASR_NL_SV_NO_DA_IS_AF_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["ro", "sq"],
+        artifact: &TINYASR_RO_SQ_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["ta", "te", "kn", "ml"],
+        artifact: &TINYASR_TA_TE_KN_ML_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["tg"],
+        artifact: &TINYASR_TG_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["th", "lo"],
+        artifact: &TINYASR_TH_LO_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["tk"],
+        artifact: &TINYASR_TK_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["tt", "ba"],
+        artifact: &TINYASR_TT_BA_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["vi"],
+        artifact: &TINYASR_VI_ARTIFACT,
+    },
+    TinyAsrPack {
+        languages: &["yue"],
+        artifact: &TINYASR_YUE_ARTIFACT,
+    },
+];
+
+pub(super) fn tiny_asr_artifacts() -> impl Iterator<Item = &'static GgufArtifact> {
+    TINYASR_PACKS.iter().map(|pack| pack.artifact)
+}
+
+pub(super) fn tiny_asr_artifact(language: &str) -> Option<&'static GgufArtifact> {
+    TINYASR_PACKS
+        .iter()
+        .find(|pack| pack.languages.contains(&language))
+        .map(|pack| pack.artifact)
+}
+
+pub(super) const TINYASR_LANGUAGES: &[&str] = &[
+    "af", "am", "ar", "as", "az", "ba", "be", "bg", "bn", "bs", "cs", "da", "de", "el", "en", "es",
+    "et", "fa", "fi", "fr", "gu", "he", "hi", "hr", "hu", "hy", "id", "is", "it", "ja", "ka", "kk",
+    "km", "kn", "ko", "ku", "ky", "lo", "lt", "lv", "mk", "ml", "mn", "mr", "ms", "my", "nb", "nl",
+    "nn", "or", "pa", "pl", "pt", "ro", "ru", "si", "sk", "sl", "sq", "sr", "sr-latn", "sv", "ta",
+    "te", "tg", "th", "tk", "tr", "tt", "uk", "ur", "uz", "vi", "yue", "zh",
+];
 /// The languages Nemotron 3.5 transcribes that Hex names, as the locales
 /// its language prompt takes (`runtime_language`). Its card also lists
 /// Norwegian Bokmål, which Hex doesn't offer it for yet.

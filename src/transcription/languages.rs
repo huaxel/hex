@@ -58,6 +58,9 @@ pub const LANGUAGES: &[(&str, &str)] = &[
 pub(crate) const OTHER_LANGUAGES: &[(&str, &str)] = &[
     ("nb", "Norwegian Bokmål"),
     ("nn", "Norwegian Nynorsk"),
+    ("ku", "Kurdish"),
+    ("or", "Odia"),
+    ("sr-latn", "Serbian (Latin)"),
     ("ta", "Tamil"),
     ("ur", "Urdu"),
     ("la", "Latin"),
@@ -75,6 +78,7 @@ pub(crate) const OTHER_LANGUAGES: &[(&str, &str)] = &[
     ("mn", "Mongolian"),
     ("bs", "Bosnian"),
     ("kk", "Kazakh"),
+    ("ky", "Kyrgyz"),
     ("sq", "Albanian"),
     ("sw", "Swahili"),
     ("gl", "Galician"),

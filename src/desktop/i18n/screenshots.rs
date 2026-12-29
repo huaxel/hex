@@ -107,6 +107,7 @@ pub(super) fn entries(
             super::remote_transcription::FRENCH,
             super::models_dev::FRENCH,
             super::capture_intro::FRENCH,
+            super::tiny_asr::FRENCH,
         ],
         Language::Portuguese => &[
             PORTUGUESE,
@@ -190,6 +191,7 @@ pub(super) fn entries(
             super::remote_transcription::PORTUGUESE,
             super::models_dev::PORTUGUESE,
             super::capture_intro::PORTUGUESE,
+            super::tiny_asr::PORTUGUESE,
         ],
         Language::Russian => &[
             RUSSIAN,
@@ -273,6 +275,7 @@ pub(super) fn entries(
             super::remote_transcription::RUSSIAN,
             super::models_dev::RUSSIAN,
             super::capture_intro::RUSSIAN,
+            super::tiny_asr::RUSSIAN,
         ],
         Language::Hungarian => &[
             HUNGARIAN,
@@ -356,6 +359,7 @@ pub(super) fn entries(
             super::remote_transcription::HUNGARIAN,
             super::models_dev::HUNGARIAN,
             super::capture_intro::HUNGARIAN,
+            super::tiny_asr::HUNGARIAN,
         ],
         Language::Turkish => &[
             TURKISH,
@@ -393,6 +397,7 @@ pub(super) fn entries(
             super::remote_transcription::TURKISH,
             super::models_dev::TURKISH,
             super::capture_intro::TURKISH,
+            super::tiny_asr::TURKISH,
             super::chinese_output::TURKISH,
             super::cohere_v2::TURKISH,
             super::unified_capture::TURKISH,

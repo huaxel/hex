@@ -1128,4 +1128,7 @@ pub(super) const TRANSLATIONS: &[(&str, [&str; 6])] = &[
     ("Suggested", ["Proponowane", "建议", "候補", "Vorschläge", "Sugerencias", "Запропоновані"]),
     ("Recent", ["Ostatnie", "最近", "最近", "Zuletzt", "Recientes", "Нещодавні"]),
     ("Search sessions…", ["Szukaj sesji…", "搜索会话…", "セッションを検索…", "Sitzungen suchen…", "Buscar sesiones…", "Шукати сесії…"]),
+    ("A tiny model for 75 languages, with punctuation", ["Mały model do 75 języków, z interpunkcją", "75 种语言的小型模型，带标点", "75 言語対応の小型モデル。句読点付き", "Ein kleines Modell für 75 Sprachen, mit Satzzeichen", "Un modelo diminuto para 75 idiomas, con puntuación", "Маленька модель для 75 мов, з пунктуацією"]),
+    ("{model} needs Labs › TinyASR, so Hex uses {fallback} until you turn it on or choose another model", ["{model} wymaga Laboratorium › TinyASR, więc Hex używa {fallback}, dopóki go nie włączysz albo nie wybierzesz innego modelu", "{model} 需要开启实验室 › TinyASR，因此在你开启它或选择其他模型之前，Hex 将使用 {fallback}", "{model} にはラボ › TinyASR が必要なため、オンにするか別のモデルを選ぶまで Hex は {fallback} を使います", "{model} braucht Labs › TinyASR, daher verwendet Hex {fallback}, bis du es aktivierst oder ein anderes Modell wählst", "{model} necesita Labs › TinyASR, así que Hex usa {fallback} hasta que lo actives o elijas otro modelo", "{model} потребує Лабораторія › TinyASR, тож Hex використовує {fallback}, доки ви її не увімкнете або не виберете іншу модель"]),
+
 ];

@@ -125,6 +125,24 @@ const ORUKEET: ModelDetails = ModelDetails {
                            digest, dataset revision, and scorer versions unknown",
 };
 
+const TINYASR: ModelDetails = ModelDetails {
+    attribution: "TinyASR by TelegramMessenger. GGUF conversion by huaxel. \
+                  Apache-2.0; the bundled Silero VAD weights are MIT.",
+    source_url: "https://huggingface.co/huaxel/TinyASR-GGUF/blob/\
+                 95c113ba69fd99a99b98cb8f80bc8c71cd9c0396/README.md",
+    license_url: "https://www.apache.org/licenses/LICENSE-2.0",
+    notice: "TinyASR (https://huggingface.co/TelegramMessenger/TinyASR) is Apache-2.0. \
+             The 38 pinned GGUFs are modified conversions by huaxel from \
+             models/<pack>.tzf.gz and silero_vad.onnx.gz at TinyASR revision \
+             0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239. Conversion changes the container \
+             and tensor storage types; the weights were not retrained. The bundled \
+             Silero VAD weights are MIT. Not made or endorsed by the TinyASR authors.",
+    peak_memory: None,
+    published: &[("en", 7.46), ("ru", 5.97), ("uk", 6.69)],
+    published_conditions: "FLEURS test · Q4_0 · 4 beams · Whisper text normalization · \
+                           audio.cpp's benchmark; published scores exist for en, ru, and uk",
+};
+
 const FLUID_SPEECH_PRO: ModelDetails = ModelDetails {
     attribution: "Fluid Speech Pro by FluidVoice, based on NVIDIA Parakeet TDT 0.6B v3 and \
                   Moondream Parakeet Ultra. GGUF conversion and quantization by TalkMate. \
@@ -179,6 +197,7 @@ pub fn details(id: TranscriptionModelId) -> Option<&'static ModelDetails> {
         TranscriptionModelId::ParakeetUltra => Some(&PARAKEET_ULTRA),
         TranscriptionModelId::Orukeet => Some(&ORUKEET),
         TranscriptionModelId::FluidSpeechPro => Some(&FLUID_SPEECH_PRO),
+        TranscriptionModelId::TinyAsr => Some(&TINYASR),
         _ => None,
     }
 }
@@ -227,6 +246,19 @@ mod tests {
                 .contains("The weights were not retrained or fine-tuned.")
         );
         assert!(orukeet.peak_memory.is_none());
+    }
+
+    #[test]
+    fn tinyasrs_details_cover_its_pack_and_license() {
+        let tiny = details(TranscriptionModelId::TinyAsr).unwrap();
+        let model = super::super::models::definition(TranscriptionModelId::TinyAsr);
+        assert_eq!(model.languages.len(), 75);
+        assert!(model.languages.contains(&"fr"));
+        assert!(model.languages.contains(&"zh"));
+        assert_eq!(tiny.published, [("en", 7.46), ("ru", 5.97), ("uk", 6.69)]);
+        assert!(tiny.published_conditions.contains("en, ru, and uk"));
+        assert!(tiny.attribution.contains("Apache-2.0"));
+        assert!(tiny.notice.contains("Not made or endorsed"));
     }
 
     #[test]

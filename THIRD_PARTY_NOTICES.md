@@ -176,6 +176,34 @@ Notice supplied with the files:
 
 The weights are provided as-is, without warranties, as the licence states.
 
+## TinyASR
+
+TinyASR by TelegramMessenger (https://huggingface.co/TelegramMessenger/TinyASR),
+licensed under the Apache License 2.0, including its model weights. The bundled
+Silero VAD weights are MIT. Hex downloads 38 Q4_0 GGUF packs (`tinyasr-*-q4_0.gguf`, 12 Zipformer2
+and 26 Zapformer, covering 75 languages and script variants) from
+https://huggingface.co/huaxel/TinyASR-GGUF/tree/95c113ba69fd99a99b98cb8f80bc8c71cd9c0396
+and does not ship the weights.
+
+License: https://www.apache.org/licenses/LICENSE-2.0
+
+Modifications: converted from the official
+TelegramMessenger/TinyASR `models/<pack>.tzf.gz` packs and
+`models/silero_vad.onnx.gz` at revision
+0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239 to GGUF using an extended audio.cpp converter (with Zapformer support).
+Conversion changes the container and tensor storage types; the weights were
+not retrained. The bundled Silero VAD weights are MIT. Not made or endorsed by
+the TinyASR authors.
+
+The TinyASR inference family Hex links (`src/arch/tinyasr/` in its pinned
+transcribe.cpp) is ported from audio.cpp's TinyASR implementation
+(https://github.com/0xShug0/audio.cpp, Copyright 2026 ShugoAI LLC,
+Apache-2.0). The upstream TinyASR sources were also consulted while porting,
+so this port is not a clean-room implementation; review its licensing before
+redistribution.
+
+The weights are provided as-is, without warranties, as the licence states.
+
 ## Parakeet Unified English
 
 NVIDIA's Parakeet Unified English 0.6B (`nvidia/parakeet-unified-en-0.6b`), the

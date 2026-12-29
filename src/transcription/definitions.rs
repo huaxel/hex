@@ -18,8 +18,8 @@ use super::artifacts::{
     NEMOTRON_3_5_ASR_ARTIFACT, NEMOTRON_3_5_LANGUAGES, NEMOTRON_3_5_LOCALES, ORUKEET_ARTIFACT,
     PARAKEET_ULTRA_ARTIFACT, PARAKEET_UNIFIED_ENGLISH_ARTIFACT, PARAKEET_V2_ARTIFACT,
     PARAKEET_V3_ARTIFACT, PARAKEET_V3_LANGUAGES, QWEN_1_7B_ARTIFACT, QWEN_ARTIFACT, QWEN_LANGUAGES,
-    QWENCLEO_ARTIFACT, UNDERDOG_BARK_3_CLEAN_ARTIFACT, UNDERDOG_BARK_3_PRO_ARTIFACT,
-    WHISPER_ARTIFACT,
+    QWENCLEO_ARTIFACT, TINYASR_ARTIFACT, TINYASR_LANGUAGES, UNDERDOG_BARK_3_CLEAN_ARTIFACT,
+    UNDERDOG_BARK_3_PRO_ARTIFACT, WHISPER_ARTIFACT, tiny_asr_artifact, tiny_asr_artifacts,
 };
 use super::languages::LANGUAGES;
 use super::models::TranscriptionModelId;
@@ -171,13 +171,22 @@ impl GgufArtifact {
 impl ModelDefinition {
     /// A catalog GGUF model, or an import that is on, present, and unchanged.
     pub fn available(&self) -> bool {
-        self.available_where(crate::labs::k_quant_models(), crate::labs::parakeet_ultra())
+        self.available_where(
+            crate::labs::k_quant_models(),
+            crate::labs::parakeet_ultra(),
+            crate::labs::tiny_asr(),
+        )
     }
 
-    /// [`available`] against `k_quants` and `parakeet_ultra` rather than this
-    /// process's Labs switches (Smaller model files, Parakeet Ultra), so a
+    /// [`available`] against the Labs switches rather than this process's
+    /// runtime gates (Smaller model files, Parakeet Ultra, TinyASR), so a
     /// test or `hex settings apply` can decide them from settings.
-    pub(crate) fn available_where(&self, k_quants: bool, parakeet_ultra: bool) -> bool {
+    pub(crate) fn available_where(
+        &self,
+        k_quants: bool,
+        parakeet_ultra: bool,
+        tiny_asr: bool,
+    ) -> bool {
         match (&self.runtime, self.id) {
             (ModelRuntime::AppleSpeech, _) => false,
             (ModelRuntime::Gguf(_), TranscriptionModelId::Custom(id)) => {
@@ -185,6 +194,7 @@ impl ModelDefinition {
                     && (!super::custom_models::uses_k_quants(id) || k_quants)
             }
             (ModelRuntime::Gguf(_), TranscriptionModelId::ParakeetUltra) => parakeet_ultra,
+            (ModelRuntime::Gguf(_), TranscriptionModelId::TinyAsr) => tiny_asr,
             (ModelRuntime::Gguf(_), _) => true,
         }
     }
@@ -314,16 +324,23 @@ impl ModelDefinition {
         }
     }
 
-    /// Every GGUF file this model installs. Models with language packs have
-    /// more than one file under one model entry.
+    /// Every GGUF file this model installs. TinyASR has 38 language packs
+    /// under one model entry; every other model has one file.
     pub fn artifacts(&self) -> Vec<&GgufArtifact> {
-        self.primary_artifact().into_iter().collect()
+        if self.id == TranscriptionModelId::TinyAsr && self.runtime.is_gguf() {
+            tiny_asr_artifacts().collect()
+        } else {
+            self.primary_artifact().into_iter().collect()
+        }
     }
 
-    /// The GGUF file that runs language; a model with language packs picks
-    /// the pack holding it.
-    pub fn artifact_for_language(&self, _language: &str) -> Option<&GgufArtifact> {
-        self.primary_artifact()
+    /// The GGUF file that runs language; TinyASR picks the pack holding it.
+    pub fn artifact_for_language(&self, language: &str) -> Option<&GgufArtifact> {
+        if self.id == TranscriptionModelId::TinyAsr && self.runtime.is_gguf() {
+            tiny_asr_artifact(language).or_else(|| self.primary_artifact())
+        } else {
+            self.primary_artifact()
+        }
     }
 
     fn size_label_for_bytes(bytes: u64) -> String {
@@ -430,8 +447,7 @@ impl ModelDefinition {
         }
     }
 
-    /// The bytes downloading a language needs: a model with language packs
-    /// installs only its selected pack.
+    /// The bytes downloading a language needs: TinyASR installs only its selected pack.
     pub fn download_bytes_for(&self, language: &str) -> Option<u64> {
         match &self.runtime {
             ModelRuntime::Gguf(_) => self
@@ -777,6 +793,23 @@ pub const MODELS: &[ModelDefinition] = &[
         // though its pinned file leaves stt.capability.lang_detect off.
         accepts_language_hint: false,
         supports_language_detection: true,
+    },
+    ModelDefinition {
+        id: TranscriptionModelId::TinyAsr,
+        name: text("TinyASR"),
+        // Measured on Apple Silicon (Metal encoder + BLAS/SIMD beam-4 host
+        // decoder): ~29 ms for 4.2 s (~144x) and ~60 ms for 10.2 s (~169x);
+        // ~78x on CPU. Orukeet measured 86-118x on the same M5 while its
+        // catalog figure is ~33x, so scale TinyASR's run to that convention.
+        realtime: "~50x",
+        // The 38 Q4_0 packs cover 75 languages and variants; its card publishes FLEURS
+        // scores for en, ru, and uk, with no single figure for the model.
+        word_error_rate: None,
+        streams: false,
+        runtime: gguf(&TINYASR_ARTIFACT),
+        languages: languages(TINYASR_LANGUAGES),
+        accepts_language_hint: true,
+        supports_language_detection: false,
     },
     ModelDefinition {
         id: TranscriptionModelId::AppleSpeech,

@@ -624,4 +624,8 @@ pub(super) const TRANSLATIONS: &[(&str, &str)] = &[
     ("Sign in to proxies with Windows", "Inloggen bij proxy's met Windows"),
     ("When your network's proxy asks for a sign-in, Hex signs in with your Windows account so model downloads get through.", "Als de proxy van je netwerk om inloggen vraagt, logt Hex in met je Windows-account zodat modeldownloads doorkomen."),
     ("Hex is recording from another sound card, not this microphone. Install pipewire-alsa, then restart Hex.", "Hex neemt op van een andere geluidskaart, niet van deze microfoon. Installeer pipewire-alsa en start Hex daarna opnieuw."),
+    ("A tiny model for 75 languages, with punctuation", "Een klein model voor 75 talen, met interpunctie"),
+    ("TinyASR", "TinyASR"),
+    ("Offer TinyASR, a small model for 75 languages, in the speech model list", "Bied TinyASR aan, een klein model voor 75 talen, in de lijst met spraakmodellen"),
+    ("{model} needs Labs › TinyASR, so Hex uses {fallback} until you turn it on or choose another model", "{model} vereist Labs › TinyASR, dus Hex gebruikt {fallback} totdat je het inschakelt of een ander model kiest"),
 ];

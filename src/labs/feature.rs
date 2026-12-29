@@ -177,6 +177,7 @@ define_features! {
     DoubleTapModifiers => labs(double_tap_modifiers), "double-tap-modifiers", Shortcuts, Everyone, MACOS, 20261109;
     BenchmarkDetails => labs(benchmark_details), "benchmark-details", Models, Everyone, EVERY, 20261031;
     ParakeetUltra => labs(parakeet_ultra), "parakeet-ultra", Models, Everyone, EVERY, 20261101;
+    TinyAsr => labs(tiny_asr), "tiny-asr", Models, Everyone, EVERY, 20261229;
     StandaloneSpecialKeys => labs(standalone_special_keys), "special-keys", Shortcuts, Everyone, WINDOWS_LINUX, 20261101;
     HistoryStats => labs(history_stats), "history-stats", History, Everyone, EVERY, 20261101;
     HistoryStatsStrip => labs(history_stats_strip), "history-stats-strip", History, Everyone, EVERY, 20261123;
@@ -408,12 +409,23 @@ impl Feature {
     /// Why turning this feature off is refused now: Parakeet Ultra stays on
     /// while it is the dictation model, until a switch to another succeeds.
     pub fn off_refusal(self, settings: &AppSettings) -> Option<&'static str> {
-        (self == Self::ParakeetUltra
-            && settings.transcription.model
-                == crate::transcription::models::TranscriptionModelId::ParakeetUltra)
-            .then_some(
-                "Parakeet Ultra is the dictation model; choose another model before turning it off",
-            )
+        match self {
+            Self::ParakeetUltra
+                if settings.transcription.model
+                    == crate::transcription::models::TranscriptionModelId::ParakeetUltra =>
+            {
+                Some(
+                    "Parakeet Ultra is the dictation model; choose another model before turning it off",
+                )
+            }
+            Self::TinyAsr
+                if settings.transcription.model
+                    == crate::transcription::models::TranscriptionModelId::TinyAsr =>
+            {
+                Some("TinyASR is the dictation model; choose another model before turning it off")
+            }
+            _ => None,
+        }
     }
 
     pub fn set(self, settings: &mut AppSettings, on: bool) {

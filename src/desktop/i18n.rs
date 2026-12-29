@@ -98,6 +98,7 @@ mod stills;
 mod strings;
 mod style;
 mod text_language;
+mod tiny_asr;
 mod toggle_stop_immediately;
 mod traditional_chinese;
 mod transcript_edits;

@@ -555,6 +555,9 @@ fn fallback_reason_where(
         TranscriptionModelId::ParakeetUltra => {
             (!crate::labs::parakeet_ultra()).then_some(FallbackReason::LabsOff)
         }
+        TranscriptionModelId::TinyAsr => {
+            (!crate::labs::tiny_asr()).then_some(FallbackReason::LabsOff)
+        }
         _ => None,
     }
 }
@@ -1696,6 +1699,12 @@ mod tests {
         // Someone whose in-app download fails can add the catalog's own file
         // instead (#3859), so no catalog family is refused as foreign.
         for model in super::super::models::MODELS {
+            // TinyASR's audiocpp label is shared by every audio.cpp model, so
+            // imports cannot identify a runnable file; its catalog entry uses
+            // its pinned packs directly.
+            if model.id == TranscriptionModelId::TinyAsr {
+                continue;
+            }
             if let ModelRuntime::Gguf(artifact) = &model.runtime {
                 let known = ARCHITECTURES
                     .iter()
@@ -1932,6 +1941,24 @@ mod tests {
             )
             .contains("its architecture is llama")
         );
+        // audiocpp is audio.cpp's shared label: every audio.cpp TTS/ASR
+        // model carries it, so it can't identify a runnable TinyASR import.
+        let audio_cpp = reason(
+            gguf(
+                &[
+                    ("general.architecture", "audiocpp"),
+                    ("stt.variant", "tinyasr"),
+                ],
+                &[("general.languages", &["en"])],
+                &[],
+                &[("a", 0, 4)],
+            ),
+            TensorTypes::STANDARD,
+        );
+        assert!(
+            audio_cpp.contains("its architecture is audiocpp"),
+            "{audio_cpp}"
+        );
         // A SenseVoice file made for another program names that, not a
         // family Hex says it runs (#1299).
         let other_runtime = reason(
@@ -2053,8 +2080,8 @@ mod tests {
         // selection gate names LabsOff, as for Parakeet Ultra: the saved
         // choice stays saved and the listener runs the fallback.
         let model = definition(id);
-        assert!(!model.available_where(false, false));
-        assert!(model.available_where(true, false));
+        assert!(!model.available_where(false, false, false));
+        assert!(model.available_where(true, false, false));
         let saved = TranscriptionSelection {
             model: TranscriptionModelId::Custom(id),
             language: "en".into(),
@@ -2081,8 +2108,8 @@ mod tests {
             import_with_types(&plain, None, &AtomicBool::new(false), TensorTypes::STANDARD)
                 .unwrap();
         assert!(!uses_k_quants(plain_id));
-        assert!(definition(plain_id).available_where(false, false));
-        assert!(definition(plain_id).available_where(true, false));
+        assert!(definition(plain_id).available_where(false, false, false));
+        assert!(definition(plain_id).available_where(true, false, false));
         remove(plain_id).unwrap();
         remove(id).unwrap();
         assert!(!is_registered(id));

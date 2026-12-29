@@ -292,6 +292,7 @@ export type ModelId =
   | "kb_whisper_medium"
   | "granite_speech_5"
   | "koasr_nano_450m"
+  | "tiny_asr"
   | "apple_speech"
   // An imported or found model, listed while it is ready.
   | `custom-${string}`;

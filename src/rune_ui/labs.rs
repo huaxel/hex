@@ -1050,6 +1050,19 @@ fn rows(ui: &Ui) -> Vec<Row> {
             ..ultra
         }
     });
+    let tiny_locked = Feature::TinyAsr.managed().is_none()
+        && Feature::TinyAsr.off_refusal(&ui.settings).is_some();
+    let tiny = row(Feature::TinyAsr, None);
+    rows.push(if tiny.locked || !tiny_locked {
+        tiny
+    } else {
+        Row {
+            locked: true,
+            about: tr("On while it is the dictation model. Choose another model to turn it off.")
+                .into(),
+            ..tiny
+        }
+    });
     if caps.share_shortcut {
         rows.push(row(Feature::ShareShortcut, Some(&KEYBOARD)));
     }

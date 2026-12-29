@@ -52,6 +52,7 @@ pub enum TranscriptionModelId {
     NbWhisperMedium,
     KbWhisperMedium,
     GraniteSpeech5,
+    TinyAsr,
     AppleSpeech,
     Custom(CustomModelId),
 }
@@ -94,6 +95,7 @@ impl TranscriptionModelId {
             Self::NbWhisperMedium => "nb_whisper_medium",
             Self::KbWhisperMedium => "kb_whisper_medium",
             Self::GraniteSpeech5 => "granite_speech_5",
+            Self::TinyAsr => "tiny_asr",
             Self::AppleSpeech => "apple_speech",
             Self::Custom(id) => id.as_str(),
         }
@@ -107,7 +109,7 @@ impl TranscriptionModelId {
     /// saved choice of one stays saved while it can't run, and the listener
     /// runs a fallback (`custom_models::runnable`).
     pub const fn is_labs_gated(self) -> bool {
-        matches!(self, Self::Custom(_) | Self::ParakeetUltra)
+        matches!(self, Self::Custom(_) | Self::ParakeetUltra | Self::TinyAsr)
     }
 }
 
@@ -138,6 +140,7 @@ impl FromStr for TranscriptionModelId {
             "nb_whisper_medium" => Ok(Self::NbWhisperMedium),
             "kb_whisper_medium" => Ok(Self::KbWhisperMedium),
             "granite_speech_5" => Ok(Self::GraniteSpeech5),
+            "tiny_asr" => Ok(Self::TinyAsr),
             "apple_speech" => Ok(Self::AppleSpeech),
             _ => CustomModelId::parse(value)
                 .map(Self::Custom)
@@ -415,22 +418,24 @@ pub fn validate(selection: &TranscriptionSelection) -> Result<ModelRef> {
         selection,
         crate::labs::k_quant_models(),
         crate::labs::parakeet_ultra(),
+        crate::labs::tiny_asr(),
     )
 }
 
-/// [`validate`] against `k_quants` and `parakeet_ultra` rather than this
-/// process's Labs switches, so a test or `hex settings apply` can decide
-/// them from settings.
+/// [`validate`] against the Labs switches rather than this process's
+/// runtime gates, so a test or `hex settings apply` can decide them from
+/// settings.
 pub(crate) fn validate_where(
     selection: &TranscriptionSelection,
     k_quants: bool,
     parakeet_ultra: bool,
+    tiny_asr: bool,
 ) -> Result<ModelRef> {
     if !is_known_language(&selection.language) {
         bail!("unsupported transcription language: {}", selection.language);
     }
     let model = definition(selection.model);
-    if !model.available_where(k_quants, parakeet_ultra) {
+    if !model.available_where(k_quants, parakeet_ultra, tiny_asr) {
         bail!("{} is unavailable", model.name);
     }
     if !model.supports_language(&selection.language) {
@@ -466,10 +471,13 @@ pub fn max_audio_chunk_samples(architecture: &str, max_audio_ms: i64) -> Option<
     // The pinned model's reference processor chunks long audio at 35 seconds.
     // Whisper decodes one 30-second window at a time; handed a longer clip its
     // own long-form loop also decodes a near-silent remainder, which it fills
-    // with invented text (#1770).
+    // with invented text (#1770). TinyASR's encoder attention grows
+    // quadratically, so a long recording must not be one run either.
     let maximum_ms = match (architecture, max_audio_ms) {
         ("cohere_asr" | "cohere_v2", limit) if limit > 0 => limit.min(35_000),
         ("cohere_asr" | "cohere_v2", _) => 35_000,
+        ("audiocpp", limit) if limit > 0 => limit.min(30_000),
+        ("audiocpp", _) => 30_000,
         ("whisper", limit) if limit > 0 => limit.min(30_000),
         ("whisper", _) => 30_000,
         (_, limit) => limit,
@@ -1489,6 +1497,7 @@ mod tests {
             for artifact in model.artifacts() {
                 assert!(
                     artifact.filename.ends_with("-Q8_0.gguf")
+                        || artifact.filename.ends_with("-q4_0.gguf")
                         || artifact.filename == "ggml-model-q5_0.bin",
                     "{} needs its tensor types in GGML_VULKAN_SHADER_TYPES",
                     artifact.filename
@@ -1645,6 +1654,8 @@ mod tests {
             (TranscriptionModelId::GigaAmV3, "gigaam_v3"),
             (TranscriptionModelId::NbWhisperMedium, "nb_whisper_medium"),
             (TranscriptionModelId::KbWhisperMedium, "kb_whisper_medium"),
+            (TranscriptionModelId::GraniteSpeech5, "granite_speech_5"),
+            (TranscriptionModelId::TinyAsr, "tiny_asr"),
             (TranscriptionModelId::AppleSpeech, "apple_speech"),
         ] {
             assert_eq!(id.as_str(), name);
@@ -2507,5 +2518,131 @@ mod tests {
         assert_eq!(max_audio_chunk_samples("whisper", 30_000), Some(480_000));
         assert_eq!(max_audio_chunk_samples("whisper", 45_000), Some(480_000));
         assert_eq!(max_audio_chunk_samples("whisper", 20_000), Some(320_000));
+    }
+
+    #[test]
+    fn tinyasr_chunks_at_thirty_seconds() {
+        assert_eq!(max_audio_chunk_samples("audiocpp", 0), Some(480_000));
+        assert_eq!(max_audio_chunk_samples("audiocpp", 30_000), Some(480_000));
+        assert_eq!(max_audio_chunk_samples("audiocpp", 45_000), Some(480_000));
+        assert_eq!(max_audio_chunk_samples("audiocpp", 20_000), Some(320_000));
+    }
+
+    #[test]
+    fn tiny_asr_is_offered_only_with_its_lab_and_keeps_its_languages() {
+        let tiny = definition(TranscriptionModelId::TinyAsr);
+        assert_eq!(tiny.available(), crate::labs::tiny_asr());
+        assert_eq!(tiny.languages.len(), 75);
+        for &language in tiny.languages.iter() {
+            assert_ne!(
+                crate::transcription::languages::language_name(language),
+                language,
+                "{language} needs a display name"
+            );
+        }
+        for language in [
+            "en", "es", "fr", "de", "ru", "uk", "zh", "ar", "hi", "uz", "ja", "ko", "th", "sr-latn",
+        ] {
+            assert!(tiny.languages.contains(&language), "{language}");
+        }
+        assert_eq!(tiny.artifacts().len(), 38);
+        let packs: std::collections::HashSet<_> = tiny
+            .languages
+            .iter()
+            .map(|language| {
+                tiny.artifact_for_language(language)
+                    .expect("every language maps to a TinyASR pack")
+                    .filename
+                    .as_ref()
+            })
+            .collect();
+        // en-fa is a legacy duplicate; standalone fa covers Persian.
+        assert_eq!(packs.len(), 37);
+        assert_eq!(
+            tiny.artifact_for_language("en").unwrap().filename,
+            "tinyasr-en-es-it-pt-q4_0.gguf"
+        );
+        assert_eq!(
+            tiny.artifact_for_language("fr").unwrap().filename,
+            "tinyasr-fr-de-q4_0.gguf"
+        );
+        assert_eq!(
+            tiny.artifact_for_language("zh").unwrap().filename,
+            "tinyasr-zh-q4_0.gguf"
+        );
+        assert_eq!(
+            tiny.artifact_for_language("fa").unwrap().filename,
+            "tinyasr-fa-q4_0.gguf"
+        );
+        assert_eq!(
+            tiny.artifact_for_language("ja").unwrap().filename,
+            "tinyasr-ja-q4_0.gguf"
+        );
+        assert_eq!(
+            tiny.artifact_for_language("th").unwrap().filename,
+            "tinyasr-th-lo-q4_0.gguf"
+        );
+        assert_eq!(
+            tiny.artifact_for_language("sr-latn").unwrap().filename,
+            "tinyasr-bg-sr-hr-bs-sl-mk-q4_0.gguf"
+        );
+        assert!(tiny.download_bytes().unwrap() > 1_500_000_000);
+        assert!(!tiny.streams);
+        assert!(tiny.accepts_language_hint);
+        assert!(!tiny.supports_language_detection);
+        assert_eq!(tiny.realtime, "~50x");
+        let saved = TranscriptionSelection {
+            model: tiny.id,
+            language: "es".into(),
+        };
+        assert!(validate_saved(&saved).is_ok());
+        if !crate::labs::tiny_asr() {
+            assert!(validate(&saved).is_err());
+            assert_eq!(
+                super::super::custom_models::runnable(&saved),
+                super::super::custom_models::fallback()
+            );
+        }
+        let mut settings = crate::app_settings::AppSettings::default();
+        assert!(
+            crate::labs::Feature::TinyAsr
+                .off_refusal(&settings)
+                .is_none()
+        );
+        settings.transcription = saved;
+        assert!(
+            crate::labs::Feature::TinyAsr
+                .off_refusal(&settings)
+                .is_some()
+        );
+    }
+
+    #[test]
+    fn tiny_asr_uses_the_pack_that_holds_the_language() {
+        let model = definition(TranscriptionModelId::TinyAsr);
+        let directory = std::env::temp_dir().join(format!(
+            "hex-tinyasr-packs-{}-{}",
+            std::process::id(),
+            NEXT_TEMP_FILE.fetch_add(1, Ordering::Relaxed)
+        ));
+        let _ = fs::remove_dir_all(&directory);
+        fs::create_dir(&directory).unwrap();
+        set_test_models_dir(Some(directory.clone()));
+        let fr_pack = directory.join("tinyasr-fr-de-q4_0.gguf");
+        fs::File::create(&fr_pack)
+            .unwrap()
+            .set_len(model.artifact_for_language("fr").unwrap().bytes)
+            .unwrap();
+        assert!(is_installed(&model, "fr"));
+        assert!(is_installed(&model, "de"));
+        assert!(!is_installed(&model, "en"));
+        assert_eq!(model_path_for(&model, "fr").unwrap(), fr_pack);
+        assert_eq!(model_path_for(&model, "de").unwrap(), fr_pack);
+        assert_eq!(
+            model_path_for(&model, "en").unwrap(),
+            directory.join("tinyasr-en-es-it-pt-q4_0.gguf")
+        );
+        set_test_models_dir(None);
+        fs::remove_dir_all(directory).unwrap();
     }
 }

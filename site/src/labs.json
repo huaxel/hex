@@ -388,6 +388,19 @@
       "title": "Parakeet Ultra"
     },
     {
+      "added": "2026-12-29",
+      "group": "models",
+      "groupTitle": "Models",
+      "id": "tiny-asr",
+      "oses": [
+        "macos",
+        "windows",
+        "linux"
+      ],
+      "summary": "Offer TinyASR, a small model for 75 languages, in the speech model list",
+      "title": "TinyASR"
+    },
+    {
       "added": "2026-11-01",
       "group": "shortcuts",
       "groupTitle": "Shortcuts",

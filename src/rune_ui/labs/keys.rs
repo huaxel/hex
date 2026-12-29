@@ -47,6 +47,7 @@ pub(super) fn row_key(lab: super::Lab) -> &'static str {
         Feature::DoubleTapModifiers => "lab-double-tap-modifiers",
         Feature::BenchmarkDetails => "lab-benchmark-details",
         Feature::ParakeetUltra => "lab-parakeet-ultra",
+        Feature::TinyAsr => "lab-tiny-asr",
         Feature::StandaloneSpecialKeys => "lab-special-keys",
         Feature::HistoryStats => "lab-history-stats",
         Feature::ShortcutPicksMode => "lab-shortcut-picks-mode",
