@@ -10,7 +10,7 @@ use crate::app_settings::TranscriptionDevice;
 use crate::transcription::gguf_session::{OfflineGgufSession, output_truncated};
 use crate::transcription::gpu_health;
 use crate::transcription::models::{
-    TranscriptionModelId, TranscriptionSelection, download_with_progress, model_path, validate,
+    TranscriptionModelId, TranscriptionSelection, download_with_progress, model_path_for, validate,
 };
 use crate::transcription::{pad_gguf_samples, requires_closing_mark, trailing_silence_samples};
 
@@ -92,8 +92,12 @@ pub(crate) fn device() -> TranscriptionDevice {
 pub fn install(selection: &TranscriptionSelection, canceled: &AtomicBool) -> Result<()> {
     let model = validate(selection)?;
     let downloaded = AtomicU64::new(0);
-    println!("Installing {} ({})...", model.name, model.size_label());
-    let path = download_with_progress(&model, canceled, &downloaded)?;
+    println!(
+        "Installing {} ({})...",
+        model.name,
+        model.size_label_for(&selection.language)
+    );
+    let path = download_with_progress(&model, &selection.language, canceled, &downloaded)?;
     println!(
         "Installed {} bytes at {}",
         downloaded.load(Ordering::Relaxed),
@@ -510,7 +514,7 @@ impl LocalTranscriber {
                 definition.name
             ));
         }
-        let path = model_path(&definition)?;
+        let path = model_path_for(&definition, &selection.language)?;
         check_canceled(canceled)?;
         let model = Model::load_with(
             &path,

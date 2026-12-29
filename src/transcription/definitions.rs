@@ -305,13 +305,53 @@ impl ModelDefinition {
         }
     }
 
+    /// The GGUF artifact this model runs as its primary file; a multi-pack
+    /// model also has language-specific files from artifacts().
+    pub fn primary_artifact(&self) -> Option<&GgufArtifact> {
+        match &self.runtime {
+            ModelRuntime::Gguf(artifact) => Some(artifact),
+            ModelRuntime::AppleSpeech => None,
+        }
+    }
+
+    /// Every GGUF file this model installs. Models with language packs have
+    /// more than one file under one model entry.
+    pub fn artifacts(&self) -> Vec<&GgufArtifact> {
+        self.primary_artifact().into_iter().collect()
+    }
+
+    /// The GGUF file that runs language; a model with language packs picks
+    /// the pack holding it.
+    pub fn artifact_for_language(&self, _language: &str) -> Option<&GgufArtifact> {
+        self.primary_artifact()
+    }
+
+    fn size_label_for_bytes(bytes: u64) -> String {
+        if bytes >= 1_000_000_000 {
+            format!("{:.1} GB", bytes as f64 / 1_000_000_000.0)
+        } else {
+            format!("{} MB", bytes / 1_000_000)
+        }
+    }
+
     pub fn size_label(&self) -> String {
         match &self.runtime {
             ModelRuntime::AppleSpeech => "Managed".into(),
-            ModelRuntime::Gguf(artifact) if artifact.bytes >= 1_000_000_000 => {
-                format!("{:.1} GB", artifact.bytes as f64 / 1_000_000_000.0)
+            ModelRuntime::Gguf(_) => {
+                let bytes: u64 = self.artifacts().iter().map(|artifact| artifact.bytes).sum();
+                Self::size_label_for_bytes(bytes)
             }
-            ModelRuntime::Gguf(artifact) => format!("{} MB", artifact.bytes / 1_000_000),
+        }
+    }
+
+    /// The size of the single file a language needs, for a multi-pack model.
+    pub fn size_label_for(&self, language: &str) -> String {
+        match &self.runtime {
+            ModelRuntime::AppleSpeech => "Managed".into(),
+            ModelRuntime::Gguf(_) => Self::size_label_for_bytes(
+                self.artifact_for_language(language)
+                    .map_or(0, |artifact| artifact.bytes),
+            ),
         }
     }
 
@@ -383,7 +423,20 @@ impl ModelDefinition {
 
     pub fn download_bytes(&self) -> Option<u64> {
         match &self.runtime {
-            ModelRuntime::Gguf(artifact) => Some(artifact.bytes),
+            ModelRuntime::Gguf(_) => {
+                Some(self.artifacts().iter().map(|artifact| artifact.bytes).sum())
+            }
+            ModelRuntime::AppleSpeech => None,
+        }
+    }
+
+    /// The bytes downloading a language needs: a model with language packs
+    /// installs only its selected pack.
+    pub fn download_bytes_for(&self, language: &str) -> Option<u64> {
+        match &self.runtime {
+            ModelRuntime::Gguf(_) => self
+                .artifact_for_language(language)
+                .map(|artifact| artifact.bytes),
             ModelRuntime::AppleSpeech => None,
         }
     }

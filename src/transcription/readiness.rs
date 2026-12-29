@@ -26,7 +26,7 @@ pub struct ModelReadiness {
 pub fn readiness(model: &ModelDefinition, language: &str) -> ModelReadiness {
     let installed = is_installed(model, language);
     let verified = if model.runtime.is_gguf() {
-        is_verified(model)
+        is_verified(model, language)
     } else {
         installed
     };
@@ -136,8 +136,8 @@ pub fn catalog_models(language: &str) -> Vec<CatalogModelInfo> {
                 name: model.name.clone(),
                 readiness: status,
                 managed,
-                download_bytes: model.download_bytes(),
-                size: model.size_label(),
+                download_bytes: model.download_bytes_for(language),
+                size: model.size_label_for(language),
                 languages: model.presentation_languages(),
                 supports_language_detection: model.supports_language_detection,
                 accepts_language_hint: model.accepts_language_hint,
@@ -216,6 +216,7 @@ mod tests {
 
         crate::transcription::models::verify_installed(
             &model,
+            "en",
             &std::sync::atomic::AtomicBool::new(false),
         )
         .unwrap();

@@ -244,13 +244,14 @@ fn is_downloaded(ui: &Ui, model: &ModelDefinition, language: &str) -> bool {
 /// another app downloaded, or added where they are, aren't Hex's.
 fn downloaded_total(
     models: &[PickerModel],
+    language: &str,
     downloaded: impl Fn(&ModelDefinition) -> bool,
     owned: impl Fn(&ModelDefinition) -> bool,
 ) -> u64 {
     models
         .iter()
         .filter(|(model, _)| downloaded(model) && owned(model))
-        .filter_map(|(model, _)| model.download_bytes())
+        .filter_map(|(model, _)| model.download_bytes_for(language))
         .sum()
 }
 
@@ -377,7 +378,7 @@ fn arranged(language: &str, sort: Sort, supported_only: bool) -> Vec<PickerModel
     match sort {
         Sort::Recommended => {}
         Sort::Size => models.sort_by_key(|(model, _)| {
-            let bytes = model.download_bytes();
+            let bytes = model.download_bytes_for(language);
             (bytes.is_none(), bytes.unwrap_or_default())
         }),
         Sort::Name => models.sort_by_cached_key(|(model, _)| model.name.to_lowercase()),
@@ -842,7 +843,11 @@ fn remote_scope_row(ui: &Ui, p: Paint, inset: f32) -> El {
 }
 
 /// `model`'s preparation label and progress while the service prepares it.
-pub(super) fn preparation(ui: &Ui, model: &ModelDefinition) -> Option<(String, Option<f32>)> {
+pub(super) fn preparation(
+    ui: &Ui,
+    model: &ModelDefinition,
+    language: &str,
+) -> Option<(String, Option<f32>)> {
     let transcription = ui.view.as_ref().map(|view| &view.transcription)?;
     if transcription.preparing != Some(model.id) {
         return None;
@@ -856,7 +861,7 @@ pub(super) fn preparation(ui: &Ui, model: &ModelDefinition) -> Option<(String, O
             (tr_fill("Loading model · {}s", &elapsed.to_string()), None)
         }
         _ => {
-            let fraction = model.download_bytes().map_or(0.0, |bytes| {
+            let fraction = model.download_bytes_for(language).map_or(0.0, |bytes| {
                 (transcription.downloaded_bytes as f32 / bytes as f32).clamp(0.0, 1.0)
             });
             (
@@ -924,6 +929,7 @@ fn sort_filter_row(ui: &Ui, p: Paint, language: &str) -> El {
 fn downloaded_row(ui: &Ui, p: Paint, language: &str) -> El {
     let total = downloaded_total(
         &transcription_models::picker_models(language),
+        language,
         |model| is_downloaded(ui, model, language),
         owned_by_hex,
     );
@@ -982,7 +988,7 @@ fn hidden_note(ui: &Ui, p: Paint, shown: &[PickerModel], language: &str) -> Opti
     let (id, is_preparing) = hidden_model(shown, preparing, active)?;
     let model = transcription_models::definition(id);
     let state = if is_preparing {
-        preparation(ui, &model)?.0
+        preparation(ui, &model, language)?.0
     } else {
         tr("Active").to_owned()
     };
@@ -1137,7 +1143,7 @@ mod tests {
             let by_size = arranged(language, Sort::Size, false);
             let sizes: Vec<_> = by_size
                 .iter()
-                .map(|(model, _)| model.download_bytes())
+                .map(|(model, _)| model.download_bytes_for(language))
                 .collect();
             let known = sizes.iter().take_while(|bytes| bytes.is_some()).count();
             assert!(
@@ -1339,13 +1345,16 @@ mod tests {
             .sum();
         assert!(expected > 0);
         let downloaded = |model: &ModelDefinition| installed.contains(&model.id);
-        assert_eq!(downloaded_total(&models, downloaded, |_| true), expected);
+        assert_eq!(
+            downloaded_total(&models, "en", downloaded, |_| true),
+            expected
+        );
         // A file another app keeps isn't counted.
         let whisper = transcription_models::definition(TranscriptionModelId::WhisperLargeV3Turbo)
             .download_bytes()
             .unwrap();
         assert_eq!(
-            downloaded_total(&models, downloaded, |model| {
+            downloaded_total(&models, "en", downloaded, |model| {
                 model.id != TranscriptionModelId::WhisperLargeV3Turbo
             }),
             expected - whisper

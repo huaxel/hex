@@ -471,6 +471,7 @@ mod tests {
                 def,
                 recommendation,
                 state: State::NotDownloaded,
+                language: language.to_owned(),
             })
             .collect()
     }

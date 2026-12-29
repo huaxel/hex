@@ -28,7 +28,7 @@ pub(super) fn consent(selection: &TranscriptionSelection, json: bool) -> bool {
         stderr,
         "Download {} ({})? [Y/n] ",
         model.name,
-        model.size_label()
+        model.size_label_for(&selection.language)
     );
     let _ = stderr.flush();
     let mut answer = String::new();

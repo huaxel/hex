@@ -251,7 +251,7 @@ impl Pump {
                             "{} isn't installed; `hex model install {}` downloads it ({})",
                             definition.name,
                             selection.model.as_str(),
-                            definition.size_label()
+                            definition.size_label_for(&selection.language)
                         ),
                     ));
                 }
@@ -281,6 +281,7 @@ impl Pump {
                 {
                     return start_model_use(runtime, selection, reply);
                 }
+                let size_label = definition.size_label_for(&selection.language);
                 Some(reply_with(
                     runtime
                         .send(Request::ChooseModel {
@@ -292,8 +293,7 @@ impl Pump {
                             ControlReply::done(format!(
                                 "Downloading {} ({}); Hex switches to it once it's ready. \
                                  `hex status` shows progress, `hex model cancel` stops it",
-                                definition.name,
-                                definition.size_label()
+                                definition.name, size_label
                             ))
                         }),
                 ))

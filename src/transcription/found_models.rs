@@ -328,6 +328,9 @@ fn catalog_match(
             let ModelRuntime::Gguf(artifact) = &model.runtime else {
                 return false;
             };
+            if model.artifacts().len() > 1 {
+                return false;
+            }
             artifact.bytes == bytes
                 && match blob_sha256 {
                     Some(sha256) => sha256 == artifact.sha256,
@@ -864,7 +867,7 @@ mod tests {
         super::super::models::set_test_models_dir(Some(models.clone()));
         let (model, artifact) = MODELS
             .iter()
-            .filter(|model| !model.id.is_custom())
+            .filter(|model| !model.id.is_custom() && model.artifacts().len() == 1)
             .filter_map(|model| match &model.runtime {
                 ModelRuntime::Gguf(artifact) => Some((model, artifact)),
                 ModelRuntime::AppleSpeech => None,
@@ -951,7 +954,7 @@ mod tests {
         // Another app's file at the pinned size counts as installed, but
         // nothing may call it ready before Hex has checked it.
         assert!(super::super::models::is_installed(&model, "en"));
-        assert!(!super::super::models::is_verified(&model));
+        assert!(!super::super::models::is_verified(&model, "en"));
         assert!(!super::super::models::is_ready(&model, "en"));
         // The record adopt_catalog writes once its full hash matches.
         fs::create_dir_all(adopted_file(&model).unwrap().parent().unwrap()).unwrap();

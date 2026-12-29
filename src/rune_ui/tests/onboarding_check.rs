@@ -345,6 +345,7 @@ fn onboarding_walkthrough() {
     let downloaded = std::sync::atomic::AtomicU64::new(0);
     let path = crate::transcription::models::download_with_progress(
         &definition,
+        &language,
         &std::sync::atomic::AtomicBool::new(false),
         &downloaded,
     )
@@ -354,10 +355,13 @@ fn onboarding_walkthrough() {
         "{} is outside the data folder",
         path.display()
     );
-    rt.state.settings.transcription = TranscriptionSelection { model, language };
+    rt.state.settings.transcription = TranscriptionSelection {
+        model,
+        language: language.clone(),
+    };
     assert!(installed(&rt.state), "{} is installed", definition.name);
     assert!(
-        crate::transcription::models::is_verified(&definition),
+        crate::transcription::models::is_verified(&definition, &language),
         "{} is verified against its pin",
         definition.name
     );

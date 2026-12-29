@@ -54,8 +54,11 @@ pub(super) fn remove(model: &str) -> color_eyre::Result<()> {
     if !id.is_custom() && definition.runtime.is_gguf() {
         // A catalog file found in the Hugging Face cache counts as installed.
         let _ = crate::transcription::found_models::scan();
-        let path = models::model_path(&definition)?;
-        if !path.exists() && !path.with_extension("gguf.partial").exists() {
+        let paths = models::model_paths(&definition)?;
+        if !paths
+            .iter()
+            .any(|path| path.exists() || path.with_extension("gguf.partial").exists())
+        {
             bail!("{} is not downloaded; run `hex model list`", id.as_str());
         }
     }

@@ -153,10 +153,15 @@ impl LinuxDesktopHost {
                 if installed_only {
                     crate::transcription::models::ModelPreparationStage::Verifying
                         .store(&worker_stage);
-                    crate::transcription::models::verify_installed(&definition, &worker_canceled)?;
+                    crate::transcription::models::verify_installed(
+                        &definition,
+                        &selection.language,
+                        &worker_canceled,
+                    )?;
                 } else {
                     crate::transcription::models::download_with_stage_progress(
                         &definition,
+                        &selection.language,
                         &worker_canceled,
                         &worker_progress,
                         &worker_stage,

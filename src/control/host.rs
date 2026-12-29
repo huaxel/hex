@@ -511,7 +511,7 @@ fn use_model(
             "Downloading {} ({}); Hex switches to it once it's ready. \
              `hex status` shows progress, `hex model cancel` stops it",
             definition.name,
-            definition.size_label()
+            definition.size_label_for(&selection.language)
         )));
     }
     wait_for_model(host, &selection)
@@ -527,7 +527,7 @@ fn not_installed(
             "{} isn't installed; `hex model install {}` downloads it ({})",
             definition.name,
             selection.model.as_str(),
-            definition.size_label()
+            definition.size_label_for(&selection.language)
         ),
     )
 }

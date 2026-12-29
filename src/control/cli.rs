@@ -712,7 +712,7 @@ fn selection(
 /// `hex model status|devices|check|transcribe`, run in this process.
 #[cfg(not(target_os = "macos"))]
 fn offline_model(command: ModelCommand) -> u8 {
-    use crate::transcription::models::{definition, model_path};
+    use crate::transcription::models::{definition, model_path_for};
     use crate::transcription::readiness::readiness;
     report((|| match command {
         ModelCommand::Status { model, language } => {
@@ -734,7 +734,7 @@ fn offline_model(command: ModelCommand) -> u8 {
                     "unverified"
                 },
                 model.name,
-                model_path(&model)?.display()
+                model_path_for(&model, &selection.language)?.display()
             );
             Ok(())
         }

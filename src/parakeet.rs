@@ -1140,7 +1140,7 @@ impl Parakeet {
         if !crate::transcription::models::is_installed(&definition, &selection.language) {
             return Err(eyre!("{} is not installed", definition.name));
         }
-        let path = model_path(&definition)?;
+        let path = crate::transcription::models::model_path_for(&definition, &selection.language)?;
         let mut parakeet = Self::load_from(&path, true, Some(selection))?;
         parakeet.prewarm()?;
         let stream_run = parakeet.stream_run_options();

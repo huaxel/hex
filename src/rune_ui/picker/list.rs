@@ -186,7 +186,7 @@ fn facts_line(entry: &Entry) -> String {
         1 => facts::languages_label(def),
         count => tr_fill("{} languages", &count.to_string()),
     };
-    format!("{languages} · {}", facts::size_text(def))
+    format!("{languages} · {}", facts::size_text(def, &entry.language))
 }
 
 fn model_row(ui: &Ui, p: Paint, entry: &Entry) -> El {
@@ -364,6 +364,7 @@ mod tests {
                 def,
                 recommendation,
                 state: State::NotDownloaded,
+                language: language.to_owned(),
             })
             .collect()
     }

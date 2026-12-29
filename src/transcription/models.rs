@@ -481,19 +481,36 @@ pub fn max_audio_chunk_samples(architecture: &str, max_audio_ms: i64) -> Option<
 }
 
 pub fn model_path(model: &ModelDefinition) -> Result<PathBuf> {
-    let ModelRuntime::Gguf(artifact) = &model.runtime else {
+    model_path_for(model, model.default_language())
+}
+
+/// The file that runs language; TinyASR picks the pack that holds it.
+pub fn model_path_for(model: &ModelDefinition, language: &str) -> Result<PathBuf> {
+    let Some(artifact) = model.artifact_for_language(language) else {
         bail!("{} is managed by macOS and has no model path", model.name);
     };
     let managed = models_dir()?.join(artifact.local_name());
     // A catalog model another app downloaded (one already in use, or an
-    // exact match the last scan found), used where it is.
+    // exact match the last scan found), used where it is. Multi-pack models
+    // keep their packs in Hex's folder, so one pack cannot stand in for another.
     if !model.id.is_custom()
+        && model.artifacts().len() == 1
         && !managed.exists()
         && let Some(found) = super::found_models::catalog_candidate(model)
     {
         return Ok(found);
     }
     Ok(managed)
+}
+
+/// Every managed file path for a model, in artifact order.
+pub fn model_paths(model: &ModelDefinition) -> Result<Vec<PathBuf>> {
+    let directory = models_dir()?;
+    Ok(model
+        .artifacts()
+        .into_iter()
+        .map(|artifact| directory.join(artifact.local_name()))
+        .collect())
 }
 
 /// Whether `model` runs from a file another app downloaded (Delete forgets it).
@@ -508,12 +525,15 @@ fn in_place(path: &Path) -> bool {
 }
 
 pub fn is_installed(model: &ModelDefinition, language: &str) -> bool {
-    #[cfg(not(target_os = "macos"))]
-    let _ = language;
     match &model.runtime {
-        ModelRuntime::Gguf(artifact) => model_path(model)
-            .and_then(|path| Ok(fs::metadata(path)?.len() == artifact.bytes))
-            .unwrap_or(false),
+        ModelRuntime::Gguf(_) => {
+            let Some(artifact) = model.artifact_for_language(language) else {
+                return false;
+            };
+            model_path_for(model, language)
+                .and_then(|path| Ok(fs::metadata(path)?.len() == artifact.bytes))
+                .unwrap_or(false)
+        }
         #[cfg(target_os = "macos")]
         ModelRuntime::AppleSpeech => crate::apple_speech::AppleSpeech::is_ready(language),
         #[cfg(not(target_os = "macos"))]
@@ -521,11 +541,11 @@ pub fn is_installed(model: &ModelDefinition, language: &str) -> bool {
     }
 }
 
-pub fn is_verified(model: &ModelDefinition) -> bool {
+pub fn is_verified(model: &ModelDefinition, language: &str) -> bool {
     if let TranscriptionModelId::Custom(id) = model.id {
         return super::custom_models::status(id) == super::custom_models::Status::Ready;
     }
-    let Ok(path) = model_path(model) else {
+    let Ok(path) = model_path_for(model, language) else {
         return false;
     };
     if in_place(&path) {
@@ -536,12 +556,16 @@ pub fn is_verified(model: &ModelDefinition) -> bool {
 
 pub use super::readiness::{is_ready, needs_check};
 
-pub fn verify_installed(model: &ModelDefinition, canceled: &AtomicBool) -> Result<PathBuf> {
+pub fn verify_installed(
+    model: &ModelDefinition,
+    language: &str,
+    canceled: &AtomicBool,
+) -> Result<PathBuf> {
     check_canceled(canceled)?;
     if let TranscriptionModelId::Custom(id) = model.id {
         return super::custom_models::verify(id, canceled);
     }
-    let path = model_path(model)?;
+    let path = model_path_for(model, language)?;
     // Receipts for found files live with Hex, never beside the file.
     if in_place(&path) {
         return super::found_models::adopt_catalog(model, &path, canceled);
@@ -577,6 +601,16 @@ pub fn remove_installed(model: &ModelDefinition) -> Result<()> {
     }
     if !model.runtime.is_gguf() {
         bail!("{} is managed by macOS and cannot be deleted", model.name);
+    }
+    if model.artifacts().len() > 1 {
+        for artifact in model.artifacts() {
+            let path = models_dir()?.join(artifact.local_name());
+            if in_place(&path) {
+                return super::found_models::forget_catalog(model);
+            }
+            remove_installed_at(&path)?;
+        }
+        return Ok(());
     }
     let path = model_path(model)?;
     // A found file is only forgotten.
@@ -704,8 +738,16 @@ fn lock_downloads(directory: &Path, canceled: &AtomicBool, waiting: impl Fn()) -
     }
 }
 
+fn artifact_for_path<'a>(model: &'a ModelDefinition, path: &Path) -> Option<&'a GgufArtifact> {
+    let name = path.file_name()?.to_str()?;
+    model
+        .artifacts()
+        .into_iter()
+        .find(|artifact| artifact.filename == name || artifact.local_name() == name)
+}
+
 fn verification_receipt_matches(path: &Path, model: &ModelDefinition) -> bool {
-    let ModelRuntime::Gguf(artifact) = &model.runtime else {
+    let Some(artifact) = artifact_for_path(model, path).or_else(|| model.primary_artifact()) else {
         return false;
     };
     artifact_receipt_matches(path, artifact)
@@ -730,11 +772,13 @@ fn artifact_receipt_matches(path: &Path, artifact: &GgufArtifact) -> bool {
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 pub fn download_with_progress(
     model: &ModelDefinition,
+    language: &str,
     canceled: &AtomicBool,
     downloaded_bytes: &AtomicU64,
 ) -> Result<PathBuf> {
     download_with_stage_progress(
         model,
+        language,
         canceled,
         downloaded_bytes,
         &AtomicU8::new(ModelPreparationStage::Downloading as u8),
@@ -743,22 +787,37 @@ pub fn download_with_progress(
 
 pub fn download_with_stage_progress(
     model: &ModelDefinition,
+    language: &str,
     canceled: &AtomicBool,
     downloaded_bytes: &AtomicU64,
     stage: &AtomicU8,
 ) -> Result<PathBuf> {
-    let ModelRuntime::Gguf(artifact) = &model.runtime else {
+    let artifacts = model.artifacts();
+    if artifacts.is_empty() {
+        bail!("{} is installed and managed by macOS", model.name);
+    }
+    let Some(artifact) = model
+        .artifact_for_language(language)
+        .or_else(|| model.primary_artifact())
+    else {
         bail!("{} is installed and managed by macOS", model.name);
     };
     // An import has nothing to download: Hex checks its own copy. A catalog
     // model another app already downloaded is checked and used where it is.
-    let path = if model.id.is_custom() || model_path(model).is_ok_and(|path| in_place(&path)) {
+    let path = if model.id.is_custom()
+        || (artifacts.len() == 1
+            && model_path_for(model, language).is_ok_and(|path| in_place(&path)))
+    {
         ModelPreparationStage::Verifying.store(stage);
-        let path = verify_installed(model, canceled)?;
-        downloaded_bytes.store(artifact.bytes, Ordering::Relaxed);
+        let path = verify_installed(model, language, canceled)?;
+        downloaded_bytes.store(
+            model.download_bytes_for(language).unwrap_or(0),
+            Ordering::Relaxed,
+        );
         path
     } else {
-        download_artifact(artifact, &model.name, canceled, downloaded_bytes, stage)?
+        download_artifact(artifact, &model.name, canceled, downloaded_bytes, stage, 0)?;
+        model_path_for(model, language)?
     };
     // In the background, so an installed model activates at once even
     // offline. Until the detector lands, dictation and meetings keep their
@@ -778,6 +837,7 @@ pub fn download_speech_detector(canceled: &AtomicBool) -> Result<PathBuf> {
         canceled,
         &AtomicU64::new(0),
         &AtomicU8::new(ModelPreparationStage::Downloading as u8),
+        0,
     )
 }
 
@@ -799,6 +859,7 @@ fn download_artifact(
     canceled: &AtomicBool,
     downloaded_bytes: &AtomicU64,
     stage: &AtomicU8,
+    base_bytes: u64,
 ) -> Result<PathBuf> {
     ModelPreparationStage::Downloading.store(stage);
     check_canceled(canceled)?;
@@ -810,21 +871,24 @@ fn download_artifact(
     // this download's progress too, so waiting shows them instead of 0.
     let _lock = lock_downloads(&directory, canceled, || {
         if let Ok(metadata) = fs::metadata(&partial) {
-            downloaded_bytes.store(metadata.len().min(artifact.bytes), Ordering::Relaxed);
+            downloaded_bytes.store(
+                base_bytes + metadata.len().min(artifact.bytes),
+                Ordering::Relaxed,
+            );
         }
     })?;
     check_canceled(canceled)?;
     delete_set_aside_in(&directory);
     if destination.exists() {
         if artifact_receipt_matches(&destination, artifact) {
-            downloaded_bytes.store(artifact.bytes, Ordering::Relaxed);
+            downloaded_bytes.store(base_bytes + artifact.bytes, Ordering::Relaxed);
             return Ok(destination);
         }
         ModelPreparationStage::Verifying.store(stage);
         match verify_artifact(&destination, artifact, name, canceled) {
             Ok(()) => {
                 write_artifact_receipt(&destination, artifact)?;
-                downloaded_bytes.store(artifact.bytes, Ordering::Relaxed);
+                downloaded_bytes.store(base_bytes + artifact.bytes, Ordering::Relaxed);
                 return Ok(destination);
             }
             Err(error) if canceled.load(Ordering::Relaxed) => return Err(error),
@@ -838,7 +902,7 @@ fn download_artifact(
         fs::remove_file(&partial)?;
         partial_len = None;
     }
-    downloaded_bytes.store(partial_len.unwrap_or(0), Ordering::Relaxed);
+    downloaded_bytes.store(base_bytes + partial_len.unwrap_or(0), Ordering::Relaxed);
     if partial_len == Some(artifact.bytes) {
         match verify_and_promote_partial(
             &partial,
@@ -849,13 +913,14 @@ fn download_artifact(
             canceled,
             downloaded_bytes,
             stage,
+            base_bytes,
         ) {
             Ok(()) => return Ok(destination),
             Err(error) if canceled.load(Ordering::Relaxed) => return Err(error),
             Err(error) => {
                 tracing::warn!(%error, path = %partial.display(), "replacing invalid partial transcription model");
                 fs::remove_file(&partial)?;
-                downloaded_bytes.store(0, Ordering::Relaxed);
+                downloaded_bytes.store(base_bytes, Ordering::Relaxed);
             }
         }
     }
@@ -871,7 +936,7 @@ fn download_artifact(
             canceled: Some(canceled),
         },
         &partial,
-        |bytes| downloaded_bytes.store(bytes, Ordering::Relaxed),
+        |bytes| downloaded_bytes.store(base_bytes + bytes, Ordering::Relaxed),
     );
     if let Err(error) = fetched {
         check_canceled(canceled)?;
@@ -893,6 +958,7 @@ fn download_artifact(
         canceled,
         downloaded_bytes,
         stage,
+        base_bytes,
     ) {
         if !canceled.load(Ordering::Relaxed) {
             let _ = fs::remove_file(&partial);
@@ -912,6 +978,7 @@ fn verify_and_promote_partial(
     canceled: &AtomicBool,
     downloaded_bytes: &AtomicU64,
     stage: &AtomicU8,
+    base_bytes: u64,
 ) -> Result<()> {
     ModelPreparationStage::Verifying.store(stage);
     verify_artifact(partial, artifact, name, canceled)?;
@@ -919,7 +986,7 @@ fn verify_and_promote_partial(
     replace_file(partial, destination)?;
     sync_directory(directory)?;
     write_artifact_receipt(destination, artifact)?;
-    downloaded_bytes.store(artifact.bytes, Ordering::Relaxed);
+    downloaded_bytes.store(base_bytes + artifact.bytes, Ordering::Relaxed);
     Ok(())
 }
 
@@ -992,7 +1059,7 @@ pub(crate) fn sha256_hex(path: &Path, canceled: Option<&AtomicBool>) -> Result<S
 }
 
 pub(crate) fn write_verification_receipt(path: &Path, model: &ModelDefinition) -> Result<()> {
-    let ModelRuntime::Gguf(artifact) = &model.runtime else {
+    let Some(artifact) = artifact_for_path(model, path).or_else(|| model.primary_artifact()) else {
         bail!("{} has no artifact verification receipt", model.name);
     };
     write_artifact_receipt(path, artifact)
@@ -1026,7 +1093,7 @@ fn verify_file_with_cancel(
     model: &ModelDefinition,
     canceled: &AtomicBool,
 ) -> Result<()> {
-    let ModelRuntime::Gguf(artifact) = &model.runtime else {
+    let Some(artifact) = artifact_for_path(model, path).or_else(|| model.primary_artifact()) else {
         bail!("{} has no artifact to verify", model.name);
     };
     verify_artifact(path, artifact, &model.name, canceled)
@@ -1419,7 +1486,7 @@ mod tests {
         // .cargo/config.toml). Another quantization needs its type added
         // there, or Vulkan aborts.
         for model in MODELS {
-            if let ModelRuntime::Gguf(artifact) = &model.runtime {
+            for artifact in model.artifacts() {
                 assert!(
                     artifact.filename.ends_with("-Q8_0.gguf")
                         || artifact.filename == "ggml-model-q5_0.bin",
@@ -1438,13 +1505,9 @@ mod tests {
         // stores its copy as a different name than NB-Whisper's, which
         // publishes the same `ggml-model-q5_0.bin` at the same size.
         let mut stored = std::collections::HashMap::new();
-        let artifacts = MODELS
-            .iter()
-            .filter_map(|model| match &model.runtime {
-                ModelRuntime::Gguf(artifact) => Some(artifact.as_ref()),
-                ModelRuntime::AppleSpeech => None,
-            })
-            .chain([&SPEECH_DETECTOR_ARTIFACT]);
+        let mut artifacts: Vec<&GgufArtifact> =
+            MODELS.iter().flat_map(|model| model.artifacts()).collect();
+        artifacts.push(&SPEECH_DETECTOR_ARTIFACT);
         for artifact in artifacts {
             if let Some(other) = stored.insert(artifact.local_name(), artifact.filename.as_ref()) {
                 panic!(
@@ -1477,13 +1540,9 @@ mod tests {
             Path::new(env!("CARGO_MANIFEST_DIR")).join("THIRD_PARTY_NOTICES.md"),
         )
         .expect("THIRD_PARTY_NOTICES.md is in the repository root");
-        let artifacts = MODELS
-            .iter()
-            .filter_map(|model| match &model.runtime {
-                ModelRuntime::Gguf(artifact) => Some(artifact.as_ref()),
-                ModelRuntime::AppleSpeech => None,
-            })
-            .chain([&SPEECH_DETECTOR_ARTIFACT]);
+        let mut artifacts: Vec<&GgufArtifact> =
+            MODELS.iter().flat_map(|model| model.artifacts()).collect();
+        artifacts.push(&SPEECH_DETECTOR_ARTIFACT);
         for artifact in artifacts {
             let url = format!(
                 "https://huggingface.co/{}/tree/{}",
@@ -2096,7 +2155,7 @@ mod tests {
         // A file at the pinned size is installed, but not ready until Hex
         // has checked it once and written the receipt.
         assert!(is_installed(&model, "en"));
-        assert!(!is_verified(&model));
+        assert!(!is_verified(&model, "en"));
         assert!(!is_ready(&model, "en"));
         write_verification_receipt(&path, &model).unwrap();
         assert!(is_ready(&model, "en"));
@@ -2117,6 +2176,7 @@ mod tests {
         let requests = crate::transcription::speech_detector::download_requests_for_test();
         let downloaded = download_with_progress(
             &fixture_model(),
+            "en",
             &AtomicBool::new(false),
             &AtomicU64::new(0),
         );
@@ -2300,6 +2360,7 @@ mod tests {
                 &worker_canceled,
                 &worker_downloaded,
                 &AtomicU8::new(ModelPreparationStage::Downloading as u8),
+                0,
             )
         });
         let deadline = std::time::Instant::now() + Duration::from_secs(5);

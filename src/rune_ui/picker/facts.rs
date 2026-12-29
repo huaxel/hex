@@ -51,6 +51,7 @@ pub(super) struct Entry {
     pub(super) recommendation: Option<Recommendation>,
     pub(super) supports: bool,
     pub(super) state: State,
+    pub(super) language: String,
 }
 
 impl Entry {
@@ -72,6 +73,7 @@ pub(super) fn entries(ui: &Ui, language: &str, models: &[PickerModel]) -> Vec<En
             supports: def.supports_language(language),
             state: state(ui, def, language),
             def: def.clone(),
+            language: language.to_owned(),
         })
         .collect()
 }
@@ -80,7 +82,7 @@ fn state(ui: &Ui, def: &ModelDefinition, language: &str) -> State {
     let language = def.language_for(language);
     let installed = ui.picker.installed(def, language);
     let ready = ui.picker.ready(def, language);
-    if let Some((label, fraction)) = picker::preparation(ui, def) {
+    if let Some((label, fraction)) = picker::preparation(ui, def, language) {
         State::Preparing { label, fraction }
     } else if picker::transcription_selection_is_active(&ui.settings.transcription, def, ready)
         && ui.settings.transcription.language == language
@@ -194,16 +196,16 @@ pub(super) fn reads_vocabulary(ui: &Ui, def: &ModelDefinition) -> bool {
 }
 
 /// The download's size, or who keeps the model when Hex downloads none.
-pub(super) fn size_text(def: &ModelDefinition) -> String {
+pub(super) fn size_text(def: &ModelDefinition, language: &str) -> String {
     match def.runtime {
         ModelRuntime::AppleSpeech => tr("Managed by macOS").into(),
-        ModelRuntime::Gguf(_) => def.size_label(),
+        ModelRuntime::Gguf(_) => def.size_label_for(language),
     }
 }
 
 /// Whether choosing it starts a download.
 fn downloads(entry: &Entry) -> bool {
-    entry.state == State::NotDownloaded && entry.def.download_bytes().is_some()
+    entry.state == State::NotDownloaded && entry.def.download_bytes_for(&entry.language).is_some()
 }
 
 /// One plain line on why you'd pick it.
@@ -325,7 +327,7 @@ pub(super) fn compact_progress(p: Paint, entry: &Entry) -> El {
                         .color(p.text()),
                 )
                 .child(
-                    text(tr_fill("of {}", &entry.def.size_label()))
+                    text(tr_fill("of {}", &entry.def.size_label_for(&entry.language)))
                         .key("of")
                         .font(tnum(p.k.ty.small))
                         .color(p.faint()),
@@ -403,7 +405,7 @@ pub(super) fn progress_line(p: Paint, entry: &Entry) -> El {
 pub(super) fn choose_button(p: Paint, entry: &Entry, primary: bool) -> El {
     let def = entry.def.clone();
     let label = if downloads(entry) {
-        tr_fill("Download {}", &def.size_label())
+        tr_fill("Download {}", &entry.def.size_label_for(&entry.language))
     } else {
         tr("Use").into()
     };
@@ -430,7 +432,7 @@ pub(super) fn row_choose_button(p: Paint, entry: &Entry) -> El {
             .build_small_push(p.k)
             .key("choose-model");
     }
-    let size = def.size_label();
+    let size = entry.def.size_label_for(&entry.language);
     Button::new(tr_fill("Download {}", &size))
         .variant(ButtonVariant::Ghost)
         .label_with(move |font, ink| {
