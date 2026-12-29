@@ -44,7 +44,7 @@ debug = false
 [profile.release]
 strip = true
 
-# transcribe.cpp 0.6.0 (branch hex/0.6.0-allowed-languages) plus five Hex patches:
+# transcribe.cpp 0.6.0 (branch hex/0.6.0-allowed-languages) plus six Hex patches:
 # - ggml-vulkan optional shader subset (GGML_VULKAN_SHADER_TYPES,
 #   GGML_VULKAN_MUL_MAT_ID; see `CMAKE_ARGS` in .cargo/config.toml)
 # - ggml-metal residency heartbeat that sleeps once its keep-alive runs out
@@ -54,12 +54,13 @@ strip = true
 # - Auto limited to a list of languages (RunOptions::allowed_languages and
 #   fallback_language): Whisper, Qwen3-ASR and Cohere 2 pick among them and
 #   report the pick; Parakeet-decoded heads mask scripts none of them use
+# - TinyASR (audio.cpp GGUF family) for the amx-community TinyASR pack
 # (The NeMo padding-frame fix #252/#255 is included in upstream 0.4.2+.)
 # Drop this once a transcribe.cpp release carries them.
 [patch.crates-io]
-transcribe-cpp = { git = "https://github.com/anomalyco/transcribe.cpp", rev = "e5570b1e4584eacfb075d245366dc22a940e0f6e" }
-transcribe-cpp-sys = { git = "https://github.com/anomalyco/transcribe.cpp", rev = "e5570b1e4584eacfb075d245366dc22a940e0f6e" }
-transcribe-cpp-types = { git = "https://github.com/anomalyco/transcribe.cpp", rev = "e5570b1e4584eacfb075d245366dc22a940e0f6e" }
+transcribe-cpp = { git = "https://github.com/huaxel/transcribe.cpp", rev = "caa6fb1d547762faf0ad3138512deea8463d2275" }
+transcribe-cpp-sys = { git = "https://github.com/huaxel/transcribe.cpp", rev = "caa6fb1d547762faf0ad3138512deea8463d2275" }
+transcribe-cpp-types = { git = "https://github.com/huaxel/transcribe.cpp", rev = "caa6fb1d547762faf0ad3138512deea8463d2275" }
 [dependencies]
 # The Transport trait in `opencode-ai` uses `bytes::Bytes` and `futures_core::Stream`;
 # both are already in Cargo.lock through Rune, so they add no crate.

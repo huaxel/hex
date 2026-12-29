@@ -6404,7 +6404,7 @@ dependencies = [
 [[package]]
 name = "transcribe-cpp"
 version = "0.6.0"
-source = "git+https://github.com/anomalyco/transcribe.cpp?rev=e5570b1e4584eacfb075d245366dc22a940e0f6e#e5570b1e4584eacfb075d245366dc22a940e0f6e"
+source = "git+https://github.com/huaxel/transcribe.cpp?rev=caa6fb1d547762faf0ad3138512deea8463d2275#caa6fb1d547762faf0ad3138512deea8463d2275"
 dependencies = [
  "log",
  "thiserror 2.0.21",
@@ -6415,7 +6415,7 @@ dependencies = [
 [[package]]
 name = "transcribe-cpp-sys"
 version = "0.6.0"
-source = "git+https://github.com/anomalyco/transcribe.cpp?rev=e5570b1e4584eacfb075d245366dc22a940e0f6e#e5570b1e4584eacfb075d245366dc22a940e0f6e"
+source = "git+https://github.com/huaxel/transcribe.cpp?rev=caa6fb1d547762faf0ad3138512deea8463d2275#caa6fb1d547762faf0ad3138512deea8463d2275"
 dependencies = [
  "cmake",
  "serde_json",
@@ -6424,7 +6424,7 @@ dependencies = [
 [[package]]
 name = "transcribe-cpp-types"
 version = "0.6.0"
-source = "git+https://github.com/anomalyco/transcribe.cpp?rev=e5570b1e4584eacfb075d245366dc22a940e0f6e#e5570b1e4584eacfb075d245366dc22a940e0f6e"
+source = "git+https://github.com/huaxel/transcribe.cpp?rev=caa6fb1d547762faf0ad3138512deea8463d2275#caa6fb1d547762faf0ad3138512deea8463d2275"
 
 [[package]]
 name = "transcribe-rs"

@@ -421,7 +421,7 @@ License: https://www.mozilla.org/en-US/MPL/2.0/
 ### Native Libraries
 
 - `transcribe.cpp` 0.6.0 (MIT), pinned at
-  https://github.com/anomalyco/transcribe.cpp/tree/e5570b1e4584eacfb075d245366dc22a940e0f6e:
+  https://github.com/huaxel/transcribe.cpp/tree/caa6fb1d547762faf0ad3138512deea8463d2275:
   the speech engine behind every GGUF model, statically linked through the
   `transcribe-cpp` and `transcribe-cpp-sys` crates. It vendors ggml (MIT), the
   Silero VAD runtime code (MIT), and miniz (MIT); its `THIRD-PARTY-LICENSES.md`

@@ -1974,7 +1974,7 @@ mod tests {
         assert!(refused.contains("Q4_K (1) tensors"), "{refused}");
         assert!(
             refused.contains(&format!(
-                "Hex runs only F32, F16, and Q8_0 weights {}",
+                "Hex runs only F32, F16, Q4_0, and Q8_0 weights {}",
                 TensorTypes::STANDARD.platform()
             )),
             "{refused}"
@@ -2001,7 +2001,7 @@ mod tests {
         let refused = reason(legacy_quant, TensorTypes::WITH_K_QUANTS);
         assert!(refused.contains("Q5_0 (1) tensors"), "{refused}");
         assert!(
-            refused.contains("Hex runs only F32, F16, Q8_0, Q4_K, Q5_K, and Q6_K"),
+            refused.contains("Hex runs only F32, F16, Q4_0, Q8_0, Q4_K, Q5_K, and Q6_K"),
             "{refused}"
         );
         let no_languages = gguf(

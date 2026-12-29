@@ -37,7 +37,8 @@ const DEFAULT_ALIGNMENT: u64 = 32;
 
 /// The ggml tensor types every Hex build runs on Metal and on Vulkan (the
 /// Linux and Windows builds embed Vulkan shaders for these alone).
-pub(crate) const SUPPORTED_TENSOR_TYPES: [(u32, &str); 3] = [(0, "F32"), (1, "F16"), (8, "Q8_0")];
+pub(crate) const SUPPORTED_TENSOR_TYPES: [(u32, &str); 4] =
+    [(0, "F32"), (1, "F16"), (2, "Q4_0"), (8, "Q8_0")];
 
 /// The ggml K-quant types, which Metal's kernels and the CPU run and the
 /// Vulkan builds have no shaders for (Labs › Smaller model files: macOS, or
@@ -56,7 +57,7 @@ pub(crate) struct TensorTypes {
 }
 
 impl TensorTypes {
-    /// F32, F16, and Q8_0: every Hex build on Metal and Vulkan.
+    /// F32, F16, Q4_0, and Q8_0: every Hex build on Metal and Vulkan.
     pub(crate) const STANDARD: Self = Self { k_quants: false };
 
     /// Also the K quants, where the GPU backend has their kernels.
@@ -71,9 +72,9 @@ impl TensorTypes {
     /// The types as an import's refusal reads them.
     pub(crate) const fn names(self) -> &'static str {
         if self.k_quants {
-            "F32, F16, Q8_0, Q4_K, Q5_K, and Q6_K"
+            "F32, F16, Q4_0, Q8_0, Q4_K, Q5_K, and Q6_K"
         } else {
-            "F32, F16, and Q8_0"
+            "F32, F16, Q4_0, and Q8_0"
         }
     }
 
@@ -586,10 +587,10 @@ pub(crate) mod tests {
             other.unsupported_tensor_types(TensorTypes::WITH_K_QUANTS),
             ["Q5_0 (1)"]
         );
-        assert_eq!(TensorTypes::STANDARD.names(), "F32, F16, and Q8_0");
+        assert_eq!(TensorTypes::STANDARD.names(), "F32, F16, Q4_0, and Q8_0");
         assert_eq!(
             TensorTypes::WITH_K_QUANTS.names(),
-            "F32, F16, Q8_0, Q4_K, Q5_K, and Q6_K"
+            "F32, F16, Q4_0, Q8_0, Q4_K, Q5_K, and Q6_K"
         );
     }
 
